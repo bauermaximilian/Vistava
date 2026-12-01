@@ -13,7 +13,6 @@ import { GuiIconView } from "../../Dependencies/vistava.js/src/Components/GuiIco
 import { GuiIconPresenter } from "../../Dependencies/vistava.js/src/Components/GuiIcon/GuiIconPresenter.js";
 import { AU } from "../../Dependencies/vistava.js/src/Utils/ArrayUtils.js";
 import QrCreator from "../../Dependencies/qr-creator/qr-creator.js";
-import SourceFileSystem from "../../Sources/SourceFileSystem.js";
 import { SourceProvider } from "../Shared/SourceProvider.js";
 import { ContextMenuEntryPresenter } from "../../Dependencies/vistava.js/src/Components/ContextMenu/ContextMenuEntryPresenter.js";
 import { ContextMenuEntryModel } from "../../Dependencies/vistava.js/src/Components/ContextMenu/ContextMenuEntryModel.js";
@@ -22,6 +21,7 @@ import { GamepadInputManagerSettings } from "../../Dependencies/vistava.js/src/C
 import { InvalidOperationError } from "../../Dependencies/vistava.js/src/Errors/InvalidOperationError.js";
 import { KeyboardInputManagerSettings } from "../../Dependencies/vistava.js/src/Components/Shared/UserInput/KeyboardInputManagerSettings.js";
 import { ContextMenu } from "../../Dependencies/vistava.js/src/Components/ContextMenu/ContextMenu.js";
+import SourceFileSystem from "../../Sources/SourceFileSystem.js";
 
 const tagName = "main-application";
 export class MainApplicationView extends ViewBase {
@@ -30,7 +30,12 @@ export class MainApplicationView extends ViewBase {
    get showTitleBar() { return this.#showTitleBar; }
    set showTitleBar(value) { this.#showTitleBar = value; }
 
-   get sourceProvider() { return this.#sourceProvider; }
+   get sourceProvider() {
+      if (this.#sourceProvider === null) {
+         throw new ImplementationError("The source provider was accessed before it was initialized.");
+      }
+      return this.#sourceProvider;
+   }
    
    get appDataFolderUri() { return this.#appDataFolderUri; }
    set appDataFolderUri(value) { this.#appDataFolderUri = value; }
@@ -71,8 +76,8 @@ export class MainApplicationView extends ViewBase {
    /** @readonly */
    #localSourceIdentifier = "local";
 
-   /** @type {SourceProvider} */
-   #sourceProvider;
+   /** @type {SourceProvider?} */
+   #sourceProvider = null;
    /** @readonly @type {MainApplicationHashRouter} */
    #hashRouter = new MainApplicationHashRouter();
 
@@ -143,11 +148,6 @@ export class MainApplicationView extends ViewBase {
    constructor() {
       super(true);
 
-      this.#sourceProvider = new SourceProvider(this.#localSourceIdentifier, new SourceFileSystem({
-         name: "Local file system",
-         hostUrl: this.#getApiUrl()
-      }));
-
       this.#hashRouter.onUpdated.subscribe(this.#handleOnHashUpdated);
       this.#hashRouter.autoUpdateWindowHash = false;
       this.#hashRouter.disableHistoryChanges = true;
@@ -185,7 +185,7 @@ export class MainApplicationView extends ViewBase {
          this.#vistavaView.onTilePopup.subscribe(this.#handleOnTilePopup);
          this.#vistavaView.onQueryChangeRequested.subscribe(this.#handleOnQueryChangeRequested);
          this.#vistavaView.onBack.subscribe(this.#handleOnBack);
-         this.#sourceProvider.onSourceChanged.subscribe(this.#handleOnSourceUpdated);
+         this.sourceProvider.onSourceChanged.subscribe(this.#handleOnSourceUpdated);
       } else {
          throw new ImplementationError();
       }
@@ -198,9 +198,31 @@ export class MainApplicationView extends ViewBase {
 
       clearInterval(this.#loadingAnimationIntervalHandle);
 
-      this.#sourceProvider.onSourceChanged.unsubscribe(this.#handleOnSourceUpdated);
+      this.sourceProvider.onSourceChanged.unsubscribe(this.#handleOnSourceUpdated);
 
       this.#hashRouter.detach();
+   }
+
+   /**
+    * @param {import("../../Dependencies/vistava.js/src/Shared/Source.js").SourceHostAppInfo} sourceHostAppInfo 
+    * @param {(sourceProvider:SourceProvider)=>Promise<void>} [initializer]
+    */
+   async initializeSourcesAsync(sourceHostAppInfo, initializer) {
+      if (this.#sourceProvider !== null) {
+         throw new InvalidOperationError("The source provider is already initialized.");
+      }
+
+      let urlParam = new URLSearchParams(location.search).get("apiPort");
+      let urlParamPort = (urlParam != null && urlParam.trim().length > 0) ? parseInt(urlParam) : null;
+      let urlParamAddress = urlParamPort != null ? `http://127.0.0.1:${urlParamPort}` : location.href;;
+      this.#sourceProvider = new SourceProvider(this.#localSourceIdentifier, new SourceFileSystem({
+         name: "Local file system",
+         hostUrl: urlParamAddress 
+      }, sourceHostAppInfo), sourceHostAppInfo);
+
+      if (initializer != null) {
+         await initializer(this.#sourceProvider);
+      }
    }
 
    /**
@@ -255,16 +277,6 @@ export class MainApplicationView extends ViewBase {
       });
    }
 
-   #getApiUrl() {
-      let urlParam = new URLSearchParams(location.search).get("apiPort");
-      let urlParamPort = (urlParam != null && urlParam.trim().length > 0) ? parseInt(urlParam) : null;
-      let urlParamAddress = urlParamPort != null ? `http://127.0.0.1:${urlParamPort}` : null;
-      let sessionState = BU.getSessionState(MainApplicationView);
-      let apiUrl = sessionState?.apiUrl ?? urlParamAddress ?? location.href;
-      BU.setSessionState(MainApplicationView, { apiUrl });
-      return apiUrl;
-   }
-
    #handleOnFullscreenChange = () => {
       if (BrowserUtils.isFullscreen) {
          if (this.#titleBar !== null) {
@@ -285,7 +297,7 @@ export class MainApplicationView extends ViewBase {
          if (e.presenter == null) {
             let layoutTypes = VistavaLayoutTypes.default;
             e.presenter = new VistavaPresenter(
-               query => this.#sourceProvider.createCollectionRetriever(query),
+               query => this.sourceProvider.createCollectionRetriever(query),
                layoutTypes, VU.new(e.clientWidth, e.clientHeight), { query: "" });
             e.layoutTypes = layoutTypes;
             e.presenter.onFocusUpdated.subscribe(this.#handleOnFocusUpdated);
@@ -557,8 +569,8 @@ export class MainApplicationView extends ViewBase {
 
    /** @type {EventHandler<import("../Shared/SourceProvider.js").SourceChangedEventArgs>} */
    #handleOnSourceUpdated = (args) => {
-      if (this.#hashRouter.source !== this.#sourceProvider.currentSourceIdentifier) {
-         this.#hashRouter.source = this.#sourceProvider.currentSourceIdentifier;
+      if (this.#hashRouter.source !== this.sourceProvider.currentSourceIdentifier) {
+         this.#hashRouter.source = this.sourceProvider.currentSourceIdentifier;
          this.#hashRouter.path = args.initialQuery ?? "";
          this.#hashRouter.detailViewVisible = false;
          this.#hashRouter.index = 0;
@@ -637,8 +649,8 @@ export class MainApplicationView extends ViewBase {
       let targetQuerySource = model?.getDataAsString("querySourceTarget", false) ?? null;
       let targetQuery = model?.getDataAsString("queryTarget", true) ?? null;
 
-      if (targetQuerySource !== null && this.#sourceProvider.currentSourceIdentifier !== targetQuerySource) {
-         this.#sourceProvider.changeSource(targetQuerySource, targetQuery ?? "");
+      if (targetQuerySource !== null && this.sourceProvider.currentSourceIdentifier !== targetQuerySource) {
+         this.sourceProvider.changeSource(targetQuerySource, targetQuery ?? "");
       } else if (targetQuery !== null) {
          this.#hashRouter.index = model.index;
          this.#hashRouter.updateWindowHash(true);
@@ -694,8 +706,8 @@ export class MainApplicationView extends ViewBase {
       }
 
       if (args.sourceUpdated) {
-         if (this.#sourceProvider.hasSource(this.#hashRouter.source)) {
-            this.#sourceProvider.changeSource(this.#hashRouter.source);
+         if (this.sourceProvider.hasSource(this.#hashRouter.source)) {
+            this.sourceProvider.changeSource(this.#hashRouter.source);
          } else if (this.#hashRouter.source.trim().length === 0) {
             this.#hashRouter.source = this.#localSourceIdentifier;
             this.#hashRouter.updateWindowHash(true);

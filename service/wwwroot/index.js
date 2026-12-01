@@ -11,6 +11,7 @@ import { Dialog } from "./Dependencies/vistava.js/src/Components/Dialog/Dialog.j
 import { NotFoundError } from "./Dependencies/vistava.js/src/Errors/NotFoundError.js";
 import { InvalidOperationError } from "./Dependencies/vistava.js/src/Errors/InvalidOperationError.js";
 import { ExtensionError } from "./Dependencies/vistava.js/src/Errors/ExtensionError.js";
+import { Version } from "./Dependencies/vistava.js/src/Shared/Version.js";
 
 MainApplicationView.initializeDocument();
 
@@ -37,14 +38,15 @@ BrowserUtils.executeWhenDocumentReady(() => cua(null, MainApplicationView, docum
 
    e.showTitleBar = showTitleBar;
 
+   let serviceInfo;
    try {
-      let serviceInfo = await (await fetch("./api/options/info")).json();
+      serviceInfo = await (await fetch("./api/options/info")).json();
       Assert.isActive = serviceInfo.debugMode;
       e.appDataFolderUri = serviceInfo.appDataFolderUri ?? null;
       console.info(`Connected to service version ${serviceInfo.version}${(Assert.isActive ? " (debug mode)" : "")}.`);
    } catch (error) {
       protocolError(new InvalidOperationError(`Couldn't retrieve service information: ${error}`));
-   }   
+   }
 
    let sourceInfo = {};
    try {
@@ -53,21 +55,26 @@ BrowserUtils.executeWhenDocumentReady(() => cua(null, MainApplicationView, docum
    } catch (error) {
       protocolError(new ExtensionError(`Couldn't load extension source definitions: ${error}`));
    }
-
-   for (let sourceIdentifier of Object.keys(sourceInfo.sources)) {
-      try {
-         let sourceDefinition = sourceInfo.sources[sourceIdentifier];
-         await e.sourceProvider.addSource(sourceIdentifier,
-            sourceDefinition.configuration, `../../Sources/${sourceDefinition.moduleFileName}`);
-      } catch (error) {
-         protocolError(
-            new ExtensionError(`Couldn't load extension source "${sourceIdentifier}": ${error}`));
-      }
-   }
-
    for (let sourceError of sourceInfo.errors) {
       protocolError(new ExtensionError(sourceError));
    }
+   
+   await e.initializeSourcesAsync({
+      hostAppName: "Vistava",
+      hostAppVersion: Version.fromString(serviceInfo.version),
+      hostAppProperties: {}
+   }, async sourceProvider => {
+      for (let sourceIdentifier of Object.keys(sourceInfo.sources)) {
+         try {
+            let sourceDefinition = sourceInfo.sources[sourceIdentifier];
+            await sourceProvider.addSource(sourceIdentifier,
+               sourceDefinition.configuration, `../../Sources/${sourceDefinition.moduleFileName}`);
+         } catch (error) {
+            protocolError(
+               new ExtensionError(`Couldn't load extension source "${sourceIdentifier}": ${error}`));
+         }
+      }
+   });
 }, async (e, s) => {
    if (errors.length > 0) {
       let errorMessages = errors.map(error => `${error.constructor.name}: ${error.message}`).join("\n");

@@ -21,6 +21,8 @@ export class SourceProvider {
    get currentSource() { return this.#currentSource; }
    /** @type {string} */
    get currentSourceIdentifier() { return this.#currentSourceIdentifier; }
+   /** @type {SourceHostAppInfo} */
+   get sourceHostAppInfo() { return this.#sourceHostAppInfo; }
 
    get onSourceChanged() { return this.#onSourceChanged.event; }
 
@@ -29,10 +31,17 @@ export class SourceProvider {
    /** @type {string} */
    #defaultSourceIdentifier;   
 
+   /** @type {SourceHostAppInfo} */
+   #sourceHostAppInfo;
+
    /**
     * @template {object} TValue
     * @typedef {import("../../Dependencies/vistava.js/src/Shared/CachedCollection.js").CollectionRetrieverConstructor<TValue>
     * } CollectionRetrieverConstructor<TValue>
+    */
+
+   /**
+    * @typedef {import("../../Dependencies/vistava.js/src/Shared/Source.js").SourceHostAppInfo} SourceHostAppInfo
     */
    
    /** @type {Map<string,Source>} */
@@ -46,14 +55,17 @@ export class SourceProvider {
    /**
     * @param {string} defaultSourceIdentifier 
     * @param {Source} defaultSource 
+    * @param {SourceHostAppInfo} sourceHostAppInfo 
     */
-   constructor(defaultSourceIdentifier, defaultSource) {
+   constructor(defaultSourceIdentifier, defaultSource, sourceHostAppInfo) {
       Assert.stringNotEmptyOrWhitespacesOnly(defaultSourceIdentifier, "defaultSourceIdentifier");
       Assert.class(defaultSource, Source, "defaultSource");
+      Assert.defined(sourceHostAppInfo, "sourceHostAppInfo");
 
       this.#defaultSourceIdentifier = defaultSourceIdentifier;      
       this.#currentSource = defaultSource;
       this.#currentSourceIdentifier = defaultSourceIdentifier;
+      this.#sourceHostAppInfo = Object.freeze(sourceHostAppInfo);
 
       this.#sources.set(defaultSourceIdentifier, defaultSource);
    }
@@ -112,7 +124,7 @@ export class SourceProvider {
       }
 
       try {
-         let sourceInstance = new sourceModule.default(sourceConfiguration);
+         let sourceInstance = new sourceModule.default(sourceConfiguration, this.#sourceHostAppInfo);
          if (sourceInstance != null && typeof (sourceInstance) === "object" &&
             "createCollectionRetriever" in sourceInstance) {
             this.#sources.set(sourceIdentifier, sourceInstance);

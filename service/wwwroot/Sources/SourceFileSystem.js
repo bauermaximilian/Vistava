@@ -6,14 +6,28 @@ import { RateLimiter } from "../Dependencies/vistava.js/src/Shared/RateLimiter.j
 import { ArgumentError } from "../Dependencies/vistava.js/src/Errors/ArgumentError.js";
 
 /**
- * @typedef {import("../Dependencies/vistava.js/src/Shared/Source.js").SourceConfiguration & AdditionalSourceFileSystemConfiguration
+ * @typedef {import("../Dependencies/vistava.js/src/Shared/Source.js")
+ * .SourceConfiguration & AdditionalSourceFileSystemConfiguration
  * } SourceFileSystemConfiguration
  */
 
+/**
+ * @extends {SourceSegmented<SourceFileSystemConfiguration, TileValueInitializer>}
+ */
 export default class SourceFileSystem extends SourceSegmented {
    /** 
     * @typedef {object} AdditionalSourceFileSystemConfiguration
     * @property {string} hostUrl
+    */
+
+   /**
+    * @typedef {import("../Dependencies/vistava.js/src/Components/TileGrid/Shared/TileValue.js")
+    * .TileValueInitializer} TileValueInitializer
+    */
+
+   /**
+    * @typedef {import("../Dependencies/vistava.js/src/Shared/Source.js")
+    * .SourceHostAppInfo} SourceHostAppInfo
     */
 
    /** @readonly @type {string} */
@@ -21,9 +35,10 @@ export default class SourceFileSystem extends SourceSegmented {
 
    /**
     * @param {SourceFileSystemConfiguration} configuration 
+    * @param {SourceHostAppInfo} hostAppInfo
     */   
-   constructor(configuration) {
-      super(configuration);
+   constructor(configuration, hostAppInfo) {
+      super(configuration, hostAppInfo);
 
       Assert.stringNotEmptyOrWhitespacesOnly(configuration.hostUrl, "configuration.hostUrl");
 
@@ -54,6 +69,9 @@ export default class SourceFileSystem extends SourceSegmented {
    }
 }
 
+/**
+ * @extends {SourceSegmentedContentRetriever<TileValueInitializer>}
+ */
 class SourceFileSystemContentRetriever extends SourceSegmentedContentRetriever {
    get pageLength() { return 25; }
 
@@ -78,7 +96,7 @@ class SourceFileSystemContentRetriever extends SourceSegmentedContentRetriever {
    /**
     * @override
     * @param {number} page 
-    * @returns {Promise<object[]>}
+    * @returns {Promise<TileValueInitializer[]>}
     */
    async getPageTilesAsync(page) {
       let path = encodeURIComponent(this.query ?? "");
