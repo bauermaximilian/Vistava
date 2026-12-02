@@ -22,6 +22,7 @@ import { InvalidOperationError } from "../../Dependencies/vistava.js/src/Errors/
 import { KeyboardInputManagerSettings } from "../../Dependencies/vistava.js/src/Components/Shared/UserInput/KeyboardInputManagerSettings.js";
 import { ContextMenu } from "../../Dependencies/vistava.js/src/Components/ContextMenu/ContextMenu.js";
 import SourceFileSystem from "../../Sources/SourceFileSystem.js";
+import { Dialog } from "../../Dependencies/vistava.js/src/Components/Dialog/Dialog.js";
 
 const tagName = "main-application";
 export class MainApplicationView extends ViewBase {
@@ -167,10 +168,13 @@ export class MainApplicationView extends ViewBase {
                   this.#tryOpenUrlAsPopup(this.#appDataFolderUri);
                }
             }),
+         new ContextMenuEntryPresenter(),
          new ContextMenuEntryPresenter(new ContextMenuEntryModel({ label: "Documentation" }),
             () => this.#tryOpenUrlAsPopup("https://vistava.net/docs.html")),
          new ContextMenuEntryPresenter(new ContextMenuEntryModel({ label: "Quickstart" }),
-            () => this.#tryOpenUrlAsPopup("https://vistava.net/docs.html#/3-quickstart"))
+            () => this.#tryOpenUrlAsPopup("https://vistava.net/docs.html#/3-quickstart")),
+         new ContextMenuEntryPresenter(new ContextMenuEntryModel({ label: "About Vistava" }),
+            () => Dialog.showInfoAsync(this.#getAboutMessage(), "About Vistava", ["OK"]))
       ];
 
       this.style.display = "flex";
@@ -275,6 +279,26 @@ export class MainApplicationView extends ViewBase {
             document.body.style.backgroundColor = "#1e1e1e";
          }
       });
+   }
+
+   #getAboutMessage() {
+      let version = this.#sourceProvider?.sourceHostAppInfo.hostAppVersion.toString(3) ?? "1.0.0";
+
+      return `Vistava ${version}\n` + 
+`Copyright (C) 2020-2026 Maximilian Bauer
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <https://www.gnu.org/licenses/>.`
    }
 
    #handleOnFullscreenChange = () => {
