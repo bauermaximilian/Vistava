@@ -19,7 +19,7 @@
   
   <description>
     <p>
-      Vistava turns your media library into a peaceful, minimalist gallery - your very own exhibition.
+      Vistava turns your media library into a peaceful, minimalist gallery.
     </p>
     <ul>
       <li>View your images and videos without distractions</li>
@@ -30,6 +30,16 @@
   </description>
 
   <releases>
+    <release version="1.1.2" date="2026-12-03">
+      <url type="details">https://github.com/bauermaximilian/Vistava/releases/tag/v1.1.2</url>
+      <description>
+        <ul>
+          <li>Improve extension API</li>
+          <li>Add "About Vistava" app menu option</li>
+          <li>Bugfixes and UI improvements</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.1.1" date="2026-11-22">
       <url type="details">https://github.com/bauermaximilian/Vistava/releases/tag/v1.1.1</url>
       <description>
@@ -71,6 +81,7 @@
 
   <categories>
     <category>Graphics</category>
+    <category>Viewer</category>
     <category>AudioVideo</category>
   </categories>
 
@@ -89,6 +100,7 @@
   <url type="help">https://vistava.net/docs.html</url>
   <url type="vcs-browser">https://github.com/bauermaximilian/Vistava</url>
   <url type="bugtracker">https://github.com/bauermaximilian/Vistava/issues</url>
+  <url type="contact">https://bauermaximilian.com/</url>
 
   <content_rating type="oars-1.0" />
 
