@@ -4,7 +4,7 @@
 
 # Vistava
 
-Vistava turns your media library into a peaceful, minimalist gallery - your very own exhibition.
+Vistava turns your media library into a peaceful, minimalist gallery.
 
 <p align="center">
   <img src="assets/screenshot.png" alt="Vistava screenshot" />
