@@ -10,7 +10,7 @@ Welcome to the documentation of Vistava, the free open-source multimedia viewer!
   <img src="media/screenshot.png" alt="Vistava screenshot" />
 </p>
 
-Vistava turns your media library into a peaceful, minimalist gallery - your very own exhibition.
+Vistava turns your media library into a peaceful, minimalist gallery.
 
 - View your images and videos without distractions
 - Move through your library easily - via mouse, keyboard, touch screen, or gamepad
