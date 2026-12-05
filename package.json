@@ -20,6 +20,8 @@
     "build:windows": "npm run prebuild:windows && node ./build/windows/get-ffmpeg.js && npm run prebuild:windows && electron-builder -w",
     "build:linux": "npm run prebuild:linux && electron-builder --linux dir",
     "build:linux-arm": "npm run prebuild:linux-arm && electron-builder --linux dir",
+    "build:linux-archive": "npm run build:linux && node build/linux/pack-archive.js",
+    "build:linux-pacman": "cd build/pacman && makepkg --force --syncdeps --cleanbuild --clean",
     "start": "npm run prebuild:windows && npm run prebuild:linux && electron . --debug-mode",
     "start:service": "dotnet run --project ./service/Vistava.Service.csproj -- --allowCors=true --port=42069 --debug=true --disableHttps=true"
   },
