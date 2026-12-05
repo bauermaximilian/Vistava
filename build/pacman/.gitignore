@@ -1,0 +1,7 @@
+# Ignore everything...
+*
+
+# ...besides the PKGBUILD and (required) desktop file
+!.gitignore
+!PKGBUILD
+!vistava.desktop

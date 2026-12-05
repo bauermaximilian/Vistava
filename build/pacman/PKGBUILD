@@ -1,0 +1,65 @@
+# Maintainer: Maximilian Bauer
+pkgname=vistava
+pkgver=1.1.2.r0.g8de6
+pkgrel=1
+pkgdesc="A no-nonsense media browser"
+arch=('x86_64')
+url="https://vistava.net"
+license=('GPL-3.0-or-later')
+options=(!strip !debug)
+depends=(
+  'aspnet-runtime-10.0'
+  'aspnet-targeting-pack-10.0'
+  'dotnet-runtime-10.0'
+  'c-ares'
+  'ffmpeg'
+  'gtk3'
+  'libappindicator-gtk3'
+  'libevent'
+  'libnotify'
+  'libvpx'
+  'libxslt'
+  'libxss'
+  'minizip'
+  'nss'
+  're2'
+  'snappy'
+)
+makedepends=('dotnet-sdk-10.0' 'aspnet-runtime-10.0' 'aspnet-targeting-pack-10.0' 'git' 'nodejs' 'npm')
+source=("git/Vistava::git+https://github.com/bauermaximilian/Vistava.git"
+"git/vistava.js::git+https://github.com/bauermaximilian/vistava.js.git")
+sha256sums=('SKIP' 'SKIP')
+
+pkgver() {
+  cd Vistava
+  git describe --long --tags --abbrev=7 | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g'
+}
+
+prepare() {
+  cd Vistava
+  git submodule init
+  git config submodule.service/wwwroot/Dependencies/vistava.js.url "$srcdir/vistava.js"
+  git -c protocol.file.allow=always submodule update
+}
+
+build() {
+  cd "$srcdir/Vistava"
+
+  npm ci --no-audit --no-fund
+  npm run build:linux
+}
+
+package() {
+  cd "$srcdir/Vistava"
+
+  install -d "$pkgdir/opt/vistava" "$pkgdir/usr/bin"
+  cp -a dist/linux-unpacked/. "$pkgdir/opt/vistava/"
+
+  ln -s /opt/vistava/vistava "$pkgdir/usr/bin/vistava"
+
+  install -Dm644 build/pacman/vistava.desktop \
+    "$pkgdir/usr/share/applications/vistava.desktop"
+    
+  install -Dm644 build/icons/icon.svg \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/net.vistava.vistava.svg"
+}
