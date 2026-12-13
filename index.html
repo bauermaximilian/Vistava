@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="styles.css" />
     <link rel="shortcut icon" type="image/x-icon" href="favicon.ico" />
   </head>
-  <body style="display:none">
+  <body style="opacity:0">
     <header class="site-header">
       <div class="container nav-wrap">
         <a class="brand" href="#overview" aria-label="Go to Vistava homepage">
@@ -175,9 +175,9 @@
 
         <div class="download-grid">
           <article class="download-card platform-download-card">
-            <div class="version-banner" aria-label="Version 1.1.2">
+            <div class="version-banner">
               <span class="version-label">Version</span>
-              <strong class="version-number">1.1.2</strong>
+              <strong class="version-number"></strong>
             </div>
             <h3>Windows</h3>
             <ul>
@@ -188,9 +188,9 @@
           </article>
 
           <article class="download-card platform-download-card">
-            <div class="version-banner" aria-label="Version 1.1.2">
+            <div class="version-banner">
               <span class="version-label">Version</span>
-              <strong class="version-number">1.1.2</strong>
+              <strong class="version-number"></strong>
             </div>
             <h3>Linux</h3>
             <ul>
@@ -273,7 +273,19 @@
     </footer>
 
     <script>
-      document.addEventListener("DOMContentLoaded", e => document.body.style.display = "");
+      document.addEventListener("DOMContentLoaded", async e => {
+        let version = "1.0.0";
+
+        try {
+          version = await(await fetch("version.json")).json();
+        } catch { }
+
+        for (let element of document.getElementsByClassName("version-number")) {
+          element.innerHTML = version;
+        }
+
+        document.body.style.opacity = "1";
+      });
 
       const sharingVideo = document.querySelector(".sharing-video video");
 
