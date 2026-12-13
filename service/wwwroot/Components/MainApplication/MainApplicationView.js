@@ -23,6 +23,7 @@ import { KeyboardInputManagerSettings } from "../../Dependencies/vistava.js/src/
 import { ContextMenu } from "../../Dependencies/vistava.js/src/Components/ContextMenu/ContextMenu.js";
 import SourceFileSystem from "../../Sources/SourceFileSystem.js";
 import { Dialog } from "../../Dependencies/vistava.js/src/Components/Dialog/Dialog.js";
+import { Version } from "../../Dependencies/vistava.js/src/Shared/Version.js";
 
 const tagName = "main-application";
 export class MainApplicationView extends ViewBase {
@@ -173,6 +174,8 @@ export class MainApplicationView extends ViewBase {
             () => this.#tryOpenUrlAsPopup("https://vistava.net/docs.html")),
          new ContextMenuEntryPresenter(new ContextMenuEntryModel({ label: "Quickstart" }),
             () => this.#tryOpenUrlAsPopup("https://vistava.net/docs.html#/3-quickstart")),
+         new ContextMenuEntryPresenter(new ContextMenuEntryModel({ label: "Check for updates" }),
+            () => this.#checkForVersionAsync()),
          new ContextMenuEntryPresenter(new ContextMenuEntryModel({ label: "About Vistava" }),
             () => Dialog.showInfoAsync(this.#getAboutMessage(), "About Vistava", ["OK"]))
       ];
@@ -584,6 +587,43 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.`
          } else {
             icon.style.opacity = this.#iconOpacityDefault;
          }
+      }
+   }
+
+   async #checkForVersionAsync() {
+      /** @type {Version?} */
+      let newestVersion;
+      try {
+         let response = await fetch("https://vistava.net/version.json");
+         let versionString = await response.json();
+         newestVersion = Version.fromString(versionString);
+      } catch (error) {
+         console.warn(`Couldn't retrieve version information from remote. ${error}`);
+         newestVersion = null;
+      }
+
+      let currentVersion = this.#sourceProvider?.sourceHostAppInfo.hostAppVersion ?? null;
+      
+      let comparisonResultMessage = "";
+      let offerOpenWebsite = true;
+
+      if (newestVersion === null || currentVersion === null) {
+         comparisonResultMessage = "The version information couldn't be retrieved.";         
+      } else if (newestVersion.isNewer(currentVersion)) {
+         comparisonResultMessage = "A newer version of Vistava is available.";
+      } else {
+         comparisonResultMessage = "You have the most recent version of Vistava.";
+         offerOpenWebsite = false;
+      }
+
+      if (offerOpenWebsite) {
+         if ((await Dialog.showInfoAsync(`${comparisonResultMessage}\n` +
+            "Do you want to open the website to download the most recent version of Vistava?",
+            "Version check", ["Yes", "No"])).buttonIndex === 0) {
+            this.#tryOpenUrlAsPopup("https://vistava.net/index.html#download");
+         }
+      } else {
+         await Dialog.showInfoAsync(`${comparisonResultMessage}`, "Version check", ["OK"]);
       }
    }
 
