@@ -216,12 +216,8 @@ export class MainApplicationView extends ViewBase {
          throw new InvalidOperationError("The source provider is already initialized.");
       }
 
-      let urlParam = new URLSearchParams(location.search).get("apiPort");
-      let urlParamPort = (urlParam != null && urlParam.trim().length > 0) ? parseInt(urlParam) : null;
-      let urlParamAddress = urlParamPort != null ? `http://127.0.0.1:${urlParamPort}` : location.href;;
       this.#sourceProvider = new SourceProvider(this.#localSourceIdentifier, new SourceFileSystem({
-         name: "Local file system",
-         hostUrl: urlParamAddress 
+         name: "Local file system"
       }, sourceHostAppInfo), sourceHostAppInfo);
 
       if (initializer != null) {

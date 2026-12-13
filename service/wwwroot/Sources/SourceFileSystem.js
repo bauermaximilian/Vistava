@@ -1,25 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import { SourceSegmented, SourceSegmentedContentRetriever } from "../Dependencies/vistava.js/src/Shared/SourceSegmented.js";
-import { Assert } from "../Dependencies/vistava.js/src/Shared/Assert.js";
 import { RateLimiter } from "../Dependencies/vistava.js/src/Shared/RateLimiter.js";
 import { ArgumentError } from "../Dependencies/vistava.js/src/Errors/ArgumentError.js";
 
 /**
- * @typedef {import("../Dependencies/vistava.js/src/Shared/Source.js")
- * .SourceConfiguration & AdditionalSourceFileSystemConfiguration
- * } SourceFileSystemConfiguration
- */
-
-/**
- * @extends {SourceSegmented<SourceFileSystemConfiguration, TileValueInitializer>}
+ * @extends {SourceSegmented<SourceConfiguration, TileValueInitializer>}
  */
 export default class SourceFileSystem extends SourceSegmented {
-   /** 
-    * @typedef {object} AdditionalSourceFileSystemConfiguration
-    * @property {string} hostUrl
-    */
-
    /**
     * @typedef {import("../Dependencies/vistava.js/src/Components/TileGrid/Shared/TileValue.js")
     * .TileValueInitializer} TileValueInitializer
@@ -30,32 +18,26 @@ export default class SourceFileSystem extends SourceSegmented {
     * .SourceHostAppInfo} SourceHostAppInfo
     */
 
+   /**
+    * @typedef {import("../Dependencies/vistava.js/src/Shared/Source.js").SourceConfiguration
+    * } SourceConfiguration
+    */
+
    /** @readonly @type {string} */
-   #hostUrl;
+   #hostApiUrl;
 
    /**
-    * @param {SourceFileSystemConfiguration} configuration 
+    * @param {SourceConfiguration} configuration 
     * @param {SourceHostAppInfo} hostAppInfo
     */   
    constructor(configuration, hostAppInfo) {
       super(configuration, hostAppInfo);
 
-      Assert.stringNotEmptyOrWhitespacesOnly(configuration.hostUrl, "configuration.hostUrl");
+      if (hostAppInfo.hostAppApiUrl == null) {
+         throw new ArgumentError("The host did not specifc a valid hostAppApiUrl.");
+      }
 
-      try {
-         let hostUrl = new URL(configuration.hostUrl);
-         hostUrl.search = "";
-         hostUrl.hash = "";
-         let pathSegments = hostUrl.pathname.split('/');
-         if (pathSegments[pathSegments.length - 1].includes('.')) {
-            pathSegments.pop();
-         }
-         hostUrl.pathname = pathSegments.join('/');
-         
-         this.#hostUrl = hostUrl.toString();
-      } catch (error) {
-         throw new ArgumentError("The specified configuration.hostUrl is invalid.");
-      } 
+      this.#hostApiUrl = hostAppInfo.hostAppApiUrl;
    }
 
    /**
@@ -65,7 +47,7 @@ export default class SourceFileSystem extends SourceSegmented {
     * @returns {SourceFileSystemContentRetriever}
     */
    createContentRetriever(query) {
-      return new SourceFileSystemContentRetriever(this.#hostUrl, query);
+      return new SourceFileSystemContentRetriever(this.#hostApiUrl, query);
    }
 }
 
@@ -78,18 +60,18 @@ class SourceFileSystemContentRetriever extends SourceSegmentedContentRetriever {
    /** @readonly @type {RateLimiter} */
    #rateLimiter = new RateLimiter(25);
    /** @readonly @type {string} */
-   #hostUrl;
+   #hostApiUrl;
 
    /**
-    * @param {string} hostUrl 
+    * @param {string} hostApiUrl 
     * @param {string} query
     */
-   constructor(hostUrl, query) {
+   constructor(hostApiUrl, query) {
       super(query);
 
-      this.#hostUrl = hostUrl;
-      if (!this.#hostUrl.endsWith("/")) {
-         this.#hostUrl += "/";
+      this.#hostApiUrl = hostApiUrl;
+      if (!this.#hostApiUrl.endsWith("/")) {
+         this.#hostApiUrl += "/";
       }
    }
 
@@ -101,7 +83,7 @@ class SourceFileSystemContentRetriever extends SourceSegmentedContentRetriever {
    async getPageTilesAsync(page) {
       let path = encodeURIComponent(this.query ?? "");
       let start = page * this.pageLength;
-      let url = `${this.#hostUrl}api/fileEntries/${path}?start=${start}&limit=${this.pageLength}`;
+      let url = `${this.#hostApiUrl}fileEntries/${path}?start=${start}&limit=${this.pageLength}`;
 
       let response = await this.#rateLimiter.executeThrottledAsync(
          async () => await fetch(url));

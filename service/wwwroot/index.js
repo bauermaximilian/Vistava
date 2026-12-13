@@ -62,7 +62,7 @@ BrowserUtils.executeWhenDocumentReady(() => cua(null, MainApplicationView, docum
    await e.initializeSourcesAsync({
       hostAppName: "Vistava",
       hostAppVersion: Version.fromString(serviceInfo.version),
-      hostAppProperties: {}
+      hostAppApiUrl: `${location.origin}${(location.pathname +  "/api").replaceAll("//", "/")}`
    }, async sourceProvider => {
       for (let sourceIdentifier of Object.keys(sourceInfo.sources)) {
          try {
