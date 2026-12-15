@@ -71,7 +71,15 @@ A simple implementation of the `SourceYourExtension` class could look like this:
 // "../../Dependencies/vistava.js/src/" (relative to this file when deployed).
 import { Source } from "../../Dependencies/vistava.js/src/Shared/Source.js";
 
+/**
+ * @typedef {SourceConfiguration & {
+ *    imageTextPrefix:string
+ * }} SourceYourExtensionConfiguration
+ */
+
 // If your source provides paginated results, consider using "SourceSegmented" instead.
+
+/** @extends {Source<SourceYourExtensionConfiguration, TileValueInitializer>} */
 export default class SourceYourExtension extends Source {
    // The following JSdoc typedefs work similar to a file-scoped import.
    /**
@@ -88,11 +96,24 @@ export default class SourceYourExtension extends Source {
     */
 
    /**
-    * @param {object} configuration The value of the "configuration"
-    * object from the definition file.
+    * @typedef {import("../../Dependencies/vistava.js/src/Shared/Source.js")
+    * .SourceConfiguration} SourceConfiguration
     */
-   constructor(configuration) {
-      super(configuration);
+
+   /**
+    * @typedef {import("../../Dependencies/vistava.js/src/Shared/Source.js")
+    * .SourceHostAppInfo} SourceHostAppInfo
+    */
+
+   /**
+    * @param {SourceYourExtensionConfiguration} configuration The value of the "configuration"
+    * object from the definition file.
+    * @param {SourceHostAppInfo} hostAppInfo An object provided by the source host, 
+    * which can be used by the source to identify the application and its version that 
+    * instantiates this instance.
+    */
+   constructor(configuration, hostAppInfo) {
+      super(configuration, hostAppInfo);
    }
 
    /**
@@ -120,7 +141,7 @@ export default class SourceYourExtension extends Source {
    #generateValue(query, index) {
       // Generate an image text using the "imageTextPrefix"
       // configuration parameter.
-      let imageText = ((this.configuration.imageTextPrefix ?? "") +
+      let imageText = ((this.configuration?.imageTextPrefix ?? "") +
          " #" + index).trim();
       imageText = encodeURIComponent(imageText);
       return {
@@ -166,6 +187,24 @@ For debugging and troubleshooting your implementation, you can run Vistava in de
 > **Tip:** Refreshing Vistava (using the "Refresh" button in the application title bar) also reloads the extensions, so you do not have to restart the application for code changes to take effect.
 
 Alternatively, you can also develop extensions directly as part of Vistava by placing your extension source files in the `service/wwwroot/Sources` directory inside the Vistava repository. This makes debugging in VS Code easier, but it requires rebuilding the application after every code change and makes it less straightforward to distribute the extension on its own. The `.gitignore` file in that directory also excludes any files besides the standard file system source from being committed to the repository by accident.
+
+#### Proxying requests
+
+Sometimes, pulling data from external web sources might not be as straightforward. This could be due to CORS (e.g. restrictive/missing `Access-Control-Allow-Origin` header), hotlinking protection on thumbnails or similar issues. In other instances, the actual media might be embedded into a HTML page instead of directly linked on the "media index" page, which doesn't natively work with the Vistava extension model. To circumvent these restrictions on some pages, the "Proxy" API introduced in Vistava 1.1.3 with its two endpoints can be used:
+
+- `api/proxy/page?url=HTTP-HTTPS-URL`
+
+   This endpoint fetches the content of a HTTP or HTTPS URL and retrieves the content. Due to the API being on the same host as the rest of the Vistava application, this eliminates any potential CORS issues and even allows fetching (otherwise inaccessible) HTML pages through a `fetch()` request. The referer of the request is set to the origin of the requested URL, circumventing any potential hotlinking protection the page might have in place. The `url` parameter is expected to be an absolute URL, encoded as URI parameter.
+
+- `api/proxy/pageMedia?url=HTTP-HTTPS-URL&xpath=MEDIA-ELEMENT-XPATH`
+
+   This endpoint fetches the HTML content of a HTTP or HTTPS URL, parses the DOM and then searches for the document node under the specified `xpath`. Of that first node found under that path, the `src` attribute value will be used for another HTTP request, which result is then returned to the client. This allows specifying a HTML page URL with an image or video element in it as the `mediaUrl` or `thumbnailUrl` in a `TileValueInitializer` (while the `mediaType` and `thumbnailType` still need to be specified explicitly). Both the `url` and `xpath` parameters are expected to be encoded as URI parameter; for the XPath expression, [XPath 1.0](https://en.wikipedia.org/wiki/XPath#Syntax_and_semantics_(XPath_1.0)) is supported.
+
+> [!NOTE]
+> **Note:** This proxy functionality can _not_ be used to circumvent any CAPTCHAs or Cloudflare protections a page might have put in place.
+
+> [!TIP]
+> **Tip:** You can construct the absolute URL to the proxy API by using the value of the `hostAppApiUrl` value in the `hostAppInfo` provided to the `Source` constructor.
 
 ### Deploying extensions
 
