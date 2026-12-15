@@ -57,6 +57,7 @@ Vistava uses the following third-party libraries or technologies:
 - [FFMpegCore](https://github.com/rosenbjerg/FFMpegCore) (under the [MIT license](https://en.wikipedia.org/wiki/MIT_License))
 - [LiteDB](https://www.litedb.org/) (under the [MIT license](https://en.wikipedia.org/wiki/MIT_License))
 - [Magick.NET](https://github.com/dlemstra/Magick.NET) (under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0))
+- [HtmlAgilityPack](https://html-agility-pack.net/) (under the [MIT license](https://en.wikipedia.org/wiki/MIT_License))
 - [qr-creator](https://github.com/nimiq/qr-creator) (under the [MIT license](https://en.wikipedia.org/wiki/MIT_License))
 - [electron](https://www.electronjs.org/) (under the [MIT license](https://en.wikipedia.org/wiki/MIT_License))
 - [electron-builder](https://www.electron.build/) (under the [MIT license](https://en.wikipedia.org/wiki/MIT_License))
