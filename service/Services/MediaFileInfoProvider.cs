@@ -16,6 +16,7 @@ public class MediaFileInfoProvider
 {
     private readonly ILogger logger;
     private const int PrecacheConcurrencyMaximum = 10;
+    private const int ThumbnailWidthPx = 400;
     private readonly string ThumbnailCacheConnectionString = AppPathsHelper.GenerateMediaCachePath();
     private readonly KeyedGeneratorBundle<string, MediaFileInfo> mediaFileInfoLoaders;
     private readonly KeyedGeneratorBundle<string, MediaFileThumbnail> mediaFileThumbnailLoaders;
@@ -239,13 +240,13 @@ public class MediaFileInfoProvider
     {
         using var fileStream = File.OpenRead(filePath);
         using var image = new MagickImage(File.OpenRead(filePath));
-        image.Thumbnail(200, 500);
+        image.Thumbnail(ThumbnailWidthPx, ThumbnailWidthPx * 3);
         return image.ToByteArray(MagickFormat.Jpg);
     }
 
     private static byte[] GenerateEmptyFallbackThumbnail()
     {
-        using var image = new MagickImage(MagickColor.FromRgb(0, 0, 0), 200, 200);
+        using var image = new MagickImage(MagickColor.FromRgb(0, 0, 0), ThumbnailWidthPx, ThumbnailWidthPx);
         return image.ToByteArray(MagickFormat.Jpg);
     }
 
@@ -266,8 +267,8 @@ public class MediaFileInfoProvider
             .OutputToPipe(thumbnailStreamPipe, options =>
             {
                 options.WithFrameOutputCount(1);
-                options.WithCustomArgument("""
-                -vf "blackframe=0,metadata=select:key=lavfi.blackframe.pblack:value=80:function=less,scale=200:-1"
+                options.WithCustomArgument($"""
+                -vf "blackframe=0,metadata=select:key=lavfi.blackframe.pblack:value=80:function=less,scale={ThumbnailWidthPx}:-1"
                 """);
                 options.WithVideoCodec("mjpeg");
                 options.ForceFormat("image2");
