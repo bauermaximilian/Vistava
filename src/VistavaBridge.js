@@ -38,5 +38,11 @@ contextBridge.exposeInMainWorld("vistavaBridge", {
    },
    triggerExtensionImport: () => {
       ipcRenderer.invoke("showExtensionImportDialog");
+   },
+   getZoomLevel: () => {
+      return ipcRenderer.invoke("getZoomLevel");
+   },
+   setZoomLevel: (/** @type {number} */ zoomLevel) => {
+      return ipcRenderer.invoke("setZoomLevel", zoomLevel);
    }
 });

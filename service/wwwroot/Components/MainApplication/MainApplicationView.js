@@ -24,6 +24,7 @@ import { ContextMenu } from "../../Dependencies/vistava.js/src/Components/Contex
 import SourceFileSystem from "../../Sources/SourceFileSystem.js";
 import { Dialog } from "../../Dependencies/vistava.js/src/Components/Dialog/Dialog.js";
 import { Version } from "../../Dependencies/vistava.js/src/Shared/Version.js";
+import { ApplicationBridge } from "../Shared/ApplicationBridge.js";
 
 const tagName = "main-application";
 export class MainApplicationView extends ViewBase {
@@ -82,6 +83,8 @@ export class MainApplicationView extends ViewBase {
    #sourceProvider = null;
    /** @readonly @type {MainApplicationHashRouter} */
    #hashRouter = new MainApplicationHashRouter();
+   /** @readonly @type {ApplicationBridge} */
+   #bridge = new ApplicationBridge();
 
    /** @type {boolean} */
    #showTitleBar = false;
@@ -169,6 +172,13 @@ export class MainApplicationView extends ViewBase {
                   this.#tryOpenUrlAsPopup(this.#appDataFolderUri);
                }
             }),
+         new ContextMenuEntryPresenter(),
+         new ContextMenuEntryPresenter(new ContextMenuEntryModel({ label: "Zoom in" }),
+            () => this.#bridge.changeZoomLevelAsync(0.5)),
+         new ContextMenuEntryPresenter(new ContextMenuEntryModel({ label: "Zoom out" }),
+            () => this.#bridge.changeZoomLevelAsync(-0.5)),
+         new ContextMenuEntryPresenter(new ContextMenuEntryModel({ label: "Reset zoom" }),
+            () => this.#bridge.setZoomLevelAsync(0)),
          new ContextMenuEntryPresenter(),
          new ContextMenuEntryPresenter(new ContextMenuEntryModel({ label: "Documentation" }),
             () => this.#tryOpenUrlAsPopup("https://vistava.net/docs.html")),
@@ -550,21 +560,11 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.`
     * @param {string} url 
     */
    #tryOpenUrlAsPopup(url) {
-      if ("vistavaBridge" in window && typeof (window.vistavaBridge) === "object" &&
-         window.vistavaBridge != null && "openUrl" in window.vistavaBridge &&
-         typeof (window.vistavaBridge.openUrl) === "function") {
-         window.vistavaBridge.openUrl(url);
-      } else if (!url.startsWith("file:")) {
-         window.open(url, '_blank')?.focus();
-      }
+      this.#bridge.openUrlAsPopupAsync(url);
    }
 
    #tryOpenExtensionInstaller() {
-      if ("vistavaBridge" in window && typeof (window.vistavaBridge) === "object" &&
-         window.vistavaBridge != null && "triggerExtensionImport" in window.vistavaBridge &&
-         typeof (window.vistavaBridge.triggerExtensionImport) === "function") {
-         window.vistavaBridge.triggerExtensionImport();
-      }
+      this.#bridge.triggerExtensionImportAsync();
    }
 
    /**

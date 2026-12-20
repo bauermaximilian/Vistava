@@ -8,6 +8,10 @@ import { readFile, writeFile } from "node:fs/promises";
 import path from "path";
 import { execAsync } from "./VistavaServiceManager.js";
 
+export const ipcShowExtensionImportDialog = "showExtensionImportDialog";
+export const ipcGetZoomLevel = "getZoomLevel";
+export const ipcSetZoomLevel = "setZoomLevel";
+
 const extensionBundleFileExtension = "vex.zip";
 const extensionDefinitionFileExtension = ".source.json";
 const extensionTargetSubPath = "include/Sources";
@@ -20,6 +24,12 @@ export class VistavaWindow {
    #extensionTargetPath;
    /** @readonly @type {string} */
    #shownMessagesFilePath;
+   /** @readonly @type {number} */
+   #defaultTitleBarHeight = 36;
+   /** @type {number?} */
+   #lastSynchronizedZoomFactor = null;
+   /** @type {any?} */
+   #toolbarSynchronizationIntervalHandle = null;
 
    constructor() {
       this.#extensionTargetPath = path.join(this.getVersionedUserDataPath(), extensionTargetSubPath);
@@ -28,14 +38,16 @@ export class VistavaWindow {
       const primaryDisplay = screen.getPrimaryDisplay()
       const { width, height, x, y } = primaryDisplay.workArea;
 
-      ipcMain.handle('showExtensionImportDialog', this.#handleShowExtensionImportDialogAsync);
+      ipcMain.handle(ipcShowExtensionImportDialog, this.#handleShowExtensionImportDialogAsync);
+      ipcMain.handle(ipcGetZoomLevel, this.#handleOnGetZoomLevel);
+      ipcMain.handle(ipcSetZoomLevel, this.#handleOnSetZoomLevel);
 
       this.#window = new BrowserWindow({
          titleBarStyle: "hidden",
          titleBarOverlay: {
             color: '#141414',
             symbolColor: '#b7b7b7',
-            height: 36
+            height: this.#defaultTitleBarHeight
          },
          width, height, x, y,
          show: false,
@@ -46,7 +58,7 @@ export class VistavaWindow {
       });
       
       this.#window.on("close", this.#handleOnClose);
-
+      this.#window.once("ready-to-show", this.#handleOnReadyToShow);
       this.#window.webContents.on("did-navigate-in-page", this.#handleOnNavigatedOnPage);
    }
 
@@ -136,6 +148,47 @@ export class VistavaWindow {
       }
    }
 
+   #synchronizeTitleBarZoomLevel() {
+      if (this.#window.isDestroyed()) return;
+
+      let currentZoomFactor = this.#window.webContents.zoomFactor;
+
+      if (this.#lastSynchronizedZoomFactor !== currentZoomFactor) {         
+         const maxZoomLevel = 2;
+         let currentZoomLevel = this.#window.webContents.getZoomLevel();
+         if (currentZoomLevel <= -maxZoomLevel || currentZoomLevel >= maxZoomLevel) {
+            this.#window.webContents.setZoomLevel(
+               Math.min(Math.max(-maxZoomLevel, currentZoomLevel), maxZoomLevel));
+         }
+         
+         currentZoomFactor = this.#window.webContents.zoomFactor;
+
+         let newHeight = Math.round(
+            this.#defaultTitleBarHeight * this.#window.webContents.zoomFactor);
+         this.#window.setTitleBarOverlay({ height: newHeight });
+
+         this.#lastSynchronizedZoomFactor = this.#window.webContents.zoomFactor;
+      }
+   }
+
+   /**
+    * @returns {number} The current zoom level.
+    */
+   #handleOnGetZoomLevel = () => {
+      return this.#window.webContents.getZoomLevel();
+   };
+
+   /**
+    * @param {any} _event
+    * @param {number} zoomLevel 
+    * @returns {number} The new zoom level.
+    */
+   #handleOnSetZoomLevel = (_event, zoomLevel) => {
+      this.#window.webContents.setZoomLevel(zoomLevel);
+      this.#synchronizeTitleBarZoomLevel();
+      return this.#window.webContents.getZoomLevel();
+   };
+
    #handleOnNavigatedOnPage = (/** @type {any} */ e, /** @type {string | URL} */ url) => {
       let urlHash = new URL(url).hash;
       if (urlHash.includes("?")) {
@@ -150,6 +203,15 @@ export class VistavaWindow {
    #handleOnClose = (/** @type {{ preventDefault: () => void; }} */ event) => {
       this.#window.webContents.session.clearStorageData().finally(() => this.#window.destroy());
       event.preventDefault();
+      if (this.#toolbarSynchronizationIntervalHandle != null) {
+         clearTimeout(this.#toolbarSynchronizationIntervalHandle);
+      }
+   };
+
+   #handleOnReadyToShow = async () => {
+      this.#synchronizeTitleBarZoomLevel();
+      this.#toolbarSynchronizationIntervalHandle =
+         setInterval(() => this.#synchronizeTitleBarZoomLevel(), 100);
    };
 
    #handleShowExtensionImportDialogAsync = async () => {
