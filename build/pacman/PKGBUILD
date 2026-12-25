@@ -1,6 +1,6 @@
 # Maintainer: Maximilian Bauer
 pkgname=vistava
-pkgver=1.1.2.r0.g8de6
+pkgver=1.1.4
 pkgrel=1
 pkgdesc="A no-nonsense media browser"
 arch=('x86_64')
