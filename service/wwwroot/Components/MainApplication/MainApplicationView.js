@@ -164,27 +164,27 @@ export class MainApplicationView extends ViewBase {
       BrowserUtils.subscribeToFullscreenChange(this.#handleOnFullscreenChange);
 
       this.#contextMenuEntries = [
-         new ContextMenuEntryPresenter(new ContextMenuEntryModel({ label: "Install extension..." }),
+         new ContextMenuEntryPresenter(new ContextMenuEntryModel({ label: "Install Extension..." }),
             () => this.#tryOpenExtensionInstaller()),
-         new ContextMenuEntryPresenter(new ContextMenuEntryModel({ label: "Open settings folder" }),
+         new ContextMenuEntryPresenter(new ContextMenuEntryModel({ label: "Open Settings Folder" }),
             () => {
                if (this.#appDataFolderUri != null && this.#appDataFolderUri.length > 0) {
                   this.#tryOpenUrlAsPopup(this.#appDataFolderUri);
                }
             }),
          new ContextMenuEntryPresenter(),
-         new ContextMenuEntryPresenter(new ContextMenuEntryModel({ label: "Zoom in" }),
+         new ContextMenuEntryPresenter(new ContextMenuEntryModel({ label: "Increase Interface Size" }),
             () => this.#bridge.changeZoomLevelAsync(0.5)),
-         new ContextMenuEntryPresenter(new ContextMenuEntryModel({ label: "Zoom out" }),
+         new ContextMenuEntryPresenter(new ContextMenuEntryModel({ label: "Decrease Interface Size" }),
             () => this.#bridge.changeZoomLevelAsync(-0.5)),
-         new ContextMenuEntryPresenter(new ContextMenuEntryModel({ label: "Reset zoom" }),
+         new ContextMenuEntryPresenter(new ContextMenuEntryModel({ label: "Reset Interface Size" }),
             () => this.#bridge.setZoomLevelAsync(0)),
          new ContextMenuEntryPresenter(),
          new ContextMenuEntryPresenter(new ContextMenuEntryModel({ label: "Documentation" }),
             () => this.#tryOpenUrlAsPopup("https://vistava.net/docs.html")),
          new ContextMenuEntryPresenter(new ContextMenuEntryModel({ label: "Quickstart" }),
             () => this.#tryOpenUrlAsPopup("https://vistava.net/docs.html#/3-quickstart")),
-         new ContextMenuEntryPresenter(new ContextMenuEntryModel({ label: "Check for updates" }),
+         new ContextMenuEntryPresenter(new ContextMenuEntryModel({ label: "Check for Updates" }),
             () => this.#checkForVersionAsync()),
          new ContextMenuEntryPresenter(new ContextMenuEntryModel({ label: "About Vistava" }),
             () => Dialog.showInfoAsync(this.#getAboutMessage(), "About Vistava", ["OK"]))
