@@ -12,6 +12,9 @@ To get you started with using Vistava quickly without having to read too much, c
 - Open selected tile in detail view: <kbd>&#8996; Enter</kbd>
 - Open selected tile in file explorer/web browser: <kbd>&#8679; Shift</kbd>+<kbd>&#8996; Enter</kbd>
 - Go to previous directory: <kbd>&#9003; Delete</kbd>
+- Increase interface size: <kbd>Ctrl</kbd>+(<kbd>&#8679; Shift</kbd>+)<kbd>+ Plus</kbd>
+- Decrease interface size: <kbd>Ctrl</kbd>+<kbd>- Minus</kbd>
+- Reset interface size: <kbd>Ctrl</kbd>+<kbd>0</kbd>
 
 #### Detail view
 
